@@ -1038,6 +1038,21 @@
     <!-- Settings > Updates (#78). %1$s is a version such as 0.2.0 Alpha. -->
     <string name="settings_updates">Updates</string>
     <string name="settings_updates_intro">Saikou Neo looks for a new build each time it opens, and again every 6 hours. Updates come from the app’s GitHub releases.</string>
+    <string name="settings_about">About</string>
+    <string name="settings_about_intro">Saikou Neo is free software. Here’s the version you have and the terms it comes with.</string>
+    <string name="about_version">Version</string>
+    <string name="about_version_help">Quote it in a bug report.</string>
+    <string name="about_source">Source code</string>
+    <string name="about_source_help">On GitHub at %1$s.</string>
+    <string name="about_privacy">Privacy policy</string>
+    <string name="about_privacy_help">What stays on this TV, and what leaves it.</string>
+    <string name="about_disclaimer">Disclaimer and terms</string>
+    <string name="about_disclaimer_help">What Saikou Neo is, and what you agree to by using it.</string>
+    <string name="about_notices">Open-source licences</string>
+    <string name="about_notices_help">The libraries and fonts Saikou Neo uses, and their licences.</string>
+    <string name="about_licence">Licence</string>
+    <string name="about_licence_help">Saikou Neo’s own licence, the GNU GPL version 3.</string>
+    <string name="about_unreadable">This document couldn’t be opened. It’s also in the app’s GitHub repository.</string>
     <string name="updates_installed">Installed</string>
     <string name="updates_new_version">New version</string>
     <!-- %1$s says how long ago, such as 2 hours ago. -->

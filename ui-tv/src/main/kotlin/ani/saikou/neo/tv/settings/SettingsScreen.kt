@@ -77,6 +77,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import ani.saikou.neo.shared.account.AniListProfile
 import ani.saikou.neo.shared.catalogue.ShowFormat
+import ani.saikou.neo.shared.legal.LegalDocument
 import ani.saikou.neo.shared.pairing.TvDiscord
 import ani.saikou.neo.shared.playback.SkipChoice
 import ani.saikou.neo.shared.settings.AudioDefault
@@ -190,6 +191,9 @@ enum class SettingsCategory(
 
     // In-app updates (#78). Hidden in builds that don't check.
     UPDATES(R.string.settings_updates, R.string.settings_updates_intro, emptyList()),
+
+    // The version, the code and the documents the APK carries, each to read here (#724).
+    ABOUT(R.string.settings_about, R.string.settings_about_intro, emptyList()),
 }
 
 // Playback lists these under "When an episode starts", after its other settings.
@@ -245,7 +249,8 @@ private const val PANEL_SLIDE_PART = 4
  * selecting one calls [onTick] to tick or untick it. Sources lists the installed [sources], and adds and
  * removes them through [sourceActions], which also check them, with each source's check in [checks]. Subtitles opens
  * a page of its own for [subtitles], changed through [subtitleActions]. It opens on [start]. Sources shows how many
- * [updates] there are beside it. Updates, in builds that check, shows [appUpdates] (#78).
+ * [updates] there are beside it. Updates, in builds that check, shows [appUpdates] (#78). About shows [about], and
+ * opens its documents on a page of their own; Back comes back to the document's row (#724).
  */
 @Composable
 fun SettingsScreen(
@@ -264,13 +269,23 @@ fun SettingsScreen(
     report: ReportBug = ReportBug(),
     appUpdates: AppUpdates = AppUpdates(),
     phones: PairedPhones = PairedPhones(),
+    about: About = About(),
     // Account's Run setup again, and the row, for focus to come back to once setup is done.
     onRunSetup: () -> Unit = {},
     runSetup: FocusRequester = remember { FocusRequester() },
 ) = RememberFocus { focus ->
     val shown = rememberSaveable { mutableStateOf(start) }
     var subtitlesOpen by rememberSaveable { mutableStateOf(false) }
-    if (subtitlesOpen) {
+    // The document open from About, if any.
+    var reading by rememberSaveable { mutableStateOf<LegalDocument?>(null) }
+    val document = reading
+    if (document != null) {
+        LegalReader(document, about.read) {
+            // Back on Settings, focus goes back to the document's row.
+            focus.restoring = aboutDocumentTag(document)
+            reading = null
+        }
+    } else if (subtitlesOpen) {
         SubtitlesPage(subtitles, subtitleActions) {
             // Back on Settings, focus goes back to the row that opened the page.
             focus.restoring = SUBTITLES_ENTRY_TAG
@@ -293,6 +308,8 @@ fun SettingsScreen(
             report,
             appUpdates,
             phones,
+            about,
+            { reading = it },
             onRunSetup,
             runSetup,
         ) {
@@ -318,6 +335,8 @@ private fun SettingsPage(
     report: ReportBug,
     appUpdates: AppUpdates,
     phones: PairedPhones,
+    about: About,
+    onOpenDocument: (LegalDocument) -> Unit,
     onRunSetup: () -> Unit,
     runSetup: FocusRequester,
     openSubtitles: () -> Unit,
@@ -340,6 +359,7 @@ private fun SettingsPage(
     val reportUi = remember { ReportUi() }
     val updatesUi = remember { UpdatesUi() }
     val phonesUi = remember { PhonesUi() }
+    val aboutUi = remember { AboutUi() }
     LaunchedEffect(Unit) { focus.restoreOr { if (!sourcesUi.toAdd) categories.getValue(shown).requestFocus() } }
     LaunchedEffect(closed) {
         closed?.let { rows.getValue(it).requestFocus() }
@@ -415,6 +435,10 @@ private fun SettingsPage(
                                             updatesUi.entry(appUpdates)
                                         }
 
+                                        SettingsCategory.ABOUT -> {
+                                            aboutUi.first
+                                        }
+
                                         else -> {
                                             category.tickLists.firstOrNull()?.let(tickRows::getValue)
                                                 ?: category.settings.firstOrNull()?.let(rows::getValue)
@@ -454,6 +478,10 @@ private fun SettingsPage(
             }
             if (category == SettingsCategory.UPDATES) {
                 UpdatesPane(appUpdates, updatesUi, categories.getValue(category))
+                return@AnimatedContent
+            }
+            if (category == SettingsCategory.ABOUT) {
+                AboutPane(about, aboutUi, categories.getValue(category), onOpenDocument)
                 return@AnimatedContent
             }
             if (category == SettingsCategory.SOURCES) {

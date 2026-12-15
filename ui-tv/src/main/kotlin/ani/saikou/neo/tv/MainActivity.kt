@@ -69,7 +69,9 @@ import ani.saikou.neo.shared.home.ContinueWatchingViewModel
 import ani.saikou.neo.shared.home.HomeRow
 import ani.saikou.neo.shared.home.HomeViewModel
 import ani.saikou.neo.shared.home.SeeMoreViewModel
+import ani.saikou.neo.shared.legal.LegalDocument
 import ani.saikou.neo.shared.library.LibraryViewModel
+import ani.saikou.neo.shared.log.AppLog
 import ani.saikou.neo.shared.pairing.PairedPhoneHandOffs
 import ani.saikou.neo.shared.pairing.PairedPhonesViewModel
 import ani.saikou.neo.shared.pairing.PrefsPairedPhoneStore
@@ -141,6 +143,7 @@ import ani.saikou.neo.tv.schedule.ScheduleActions
 import ani.saikou.neo.tv.schedule.ScheduleScreen
 import ani.saikou.neo.tv.search.SearchScreen
 import ani.saikou.neo.tv.search.genreLabels
+import ani.saikou.neo.tv.settings.About
 import ani.saikou.neo.tv.settings.AccountSettings
 import ani.saikou.neo.tv.settings.AppUpdates
 import ani.saikou.neo.tv.settings.FromPhone
@@ -169,6 +172,7 @@ import ani.saikou.neo.tv.ui.SectionPlaceholder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.util.Calendar
 import java.util.TimeZone
 import ani.saikou.neo.shared.settings.Settings as NeoSettings
@@ -1002,6 +1006,8 @@ class MainActivity :
         LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
             if ((fromPhoneState as? FromPhoneState.Installing)?.done != false) closeFromPhone()
         }
+        // Settings > About (#724): the installed version, and the documents the APK carries.
+        val about = remember { About(appVersion(installedVersion(), BuildConfig.FLAVOR)) { readLegal(it) } }
         state?.let {
             SettingsScreen(
                 it,
@@ -1086,6 +1092,7 @@ class MainActivity :
                         onOpenPermission = { appUpdates?.openPermission() },
                         onFollow = { channel -> appUpdates?.followChannel(channel) },
                     ),
+                about = about,
                 onRunSetup = onRunSetup,
                 runSetup = runSetup,
             )
@@ -1232,6 +1239,17 @@ class MainActivity :
             downloads = SourceDownloads(),
             api = ExtensionApi.MIN_VERSION..ExtensionApi.VERSION,
         )
+
+    private fun installedVersion(): String = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+
+    // [document] from the APK's assets, where the build puts it under legal/, or null if it can't be read.
+    private fun readLegal(document: LegalDocument): String? =
+        try {
+            assets.open(document.asset).bufferedReader().use { it.readText() }
+        } catch (e: IOException) {
+            AppLog.w("MainActivity", "Couldn't read ${document.asset}", e)
+            null
+        }
 
     private fun season() = AnimeSeason.forMonth(Calendar.getInstance().get(Calendar.MONTH) + 1)
 
